@@ -5,6 +5,7 @@ const eventos = [
     { nome: "Dia dos Namorados", icone: "💕", pagina: "pag02.html" },
     { nome: "Aniversário Júlia", icone: "🎂", pagina: "pag03.html" },
     { nome: "Primeiro Ano",      icone: "❤️", pagina: "pag04.html" },
+    { nome: "Meowdoku",          icone: "🐱", pagina: "meowdoku/meowdoku.html" },
 ];
 
 function criarMenu() {

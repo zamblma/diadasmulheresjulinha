@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#fff7f5">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%90%B1%3C/text%3E%3C/svg%3E">
+    <link rel="stylesheet" href="meowdoku.css">
+    <title>Meowdoku 🐱</title>
+</head>
+<body>
+    <div class="meow-page">
+        <header class="meow-topbar">
+            <a href="../menu.html" class="icon-pill" aria-label="Voltar ao menu principal" title="Voltar ao Menu">
+                <span aria-hidden="true">←</span>
+                <span>Menu</span>
+            </a>
+
+            <div class="level-heading">
+                <span class="level-badge" id="level-title">Nível 1</span>
+                <span class="board-size-label" id="board-size-label">5 × 5</span>
+            </div>
+
+            <div class="topbar-spacer" aria-hidden="true"></div>
+        </header>
+
+        <main class="meow-card">
+            <section class="status-pills" aria-label="Progresso e vidas">
+                <div class="status-pill" title="Gatinhos colocados">
+                    <span class="cat-mini" aria-hidden="true">🐱</span>
+                    <strong id="cats-progress">0/5</strong>
+                </div>
+
+                <div class="status-pill lives-pill" id="lives-display" aria-label="3 peixinhos restantes" title="Peixinhos restantes">
+                    <span class="fish">🐟</span>
+                    <span class="fish">🐟</span>
+                    <span class="fish">🐟</span>
+                </div>
+
+                <div class="status-pill" title="Tempo da fase">
+                    <span aria-hidden="true">⏱️</span>
+                    <span id="timer-display">00:00</span>
+                </div>
+            </section>
+
+            <section class="rules-strip" aria-label="Regras do Meowdoku">
+                <div class="rule-box" id="rule-color">1 gatinho<br>por cor</div>
+                <div class="rule-box" id="rule-line">1 por linha<br>e coluna</div>
+                <div class="rule-box" id="rule-touch">Gatinhos não<br>se tocam</div>
+            </section>
+
+            <section class="size-selector" aria-label="Tamanho do tabuleiro">
+                <button type="button" class="size-btn active" data-size="5">5×5</button>
+                <button type="button" class="size-btn" data-size="6">6×6</button>
+                <button type="button" class="size-btn" data-size="7">7×7</button>
+                <button type="button" class="size-btn" data-size="8">8×8</button>
+                <button type="button" class="size-btn" data-size="9">9×9</button>
+                <button type="button" class="size-btn" data-size="10">10×10</button>
+            </section>
+
+            <section class="board-wrapper" aria-label="Tabuleiro Meowdoku">
+                <div id="meow-board" class="meow-board" role="grid" aria-label="Tabuleiro de regiões coloridas"></div>
+            </section>
+
+            <p class="feedback-bar" id="feedback-bar" aria-live="polite">
+                1 toque marca <strong>✕</strong> · 2 toques coloca <strong>🐱</strong> · arraste para marcar ou apagar <strong>✕</strong>
+            </p>
+
+            <section class="bottom-controls" aria-label="Ações da partida">
+                <button type="button" id="btn-undo" class="circle-action" title="Desfazer última jogada" aria-label="Desfazer">
+                    <span class="action-emoji" aria-hidden="true">↩️</span>
+                    <span class="action-text">Desfazer</span>
+                </button>
+
+                <button type="button" id="btn-hint" class="circle-action accent-hint" title="Revelar 1 gatinho" aria-label="Dica">
+                    <span class="action-emoji" aria-hidden="true">💡</span>
+                    <span class="action-text">Dica</span>
+                    <span class="badge-count" id="hint-count">3</span>
+                </button>
+
+                <button type="button" id="btn-restart" class="circle-action" title="Reiniciar esta fase" aria-label="Reiniciar">
+                    <span class="action-emoji" aria-hidden="true">↺</span>
+                    <span class="action-text">Reiniciar</span>
+                </button>
+
+                <button type="button" id="btn-new" class="circle-action" title="Gerar nova fase" aria-label="Nova fase">
+                    <span class="action-emoji" aria-hidden="true">✨</span>
+                    <span class="action-text">Nova</span>
+                </button>
+            </section>
+        </main>
+    </div>
+
+    <!-- Modal de Vitória -->
+    <div id="win-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="win-title" hidden>
+        <div class="modal-card">
+            <div class="modal-emoji" aria-hidden="true">😻 🐾 🐟</div>
+            <h2 id="win-title">Miau-ravilhoso!</h2>
+            <p class="modal-text" id="win-subtitle">Você completou o Nível 1 com perfeição! 💕</p>
+            <div class="modal-stats">
+                <div class="modal-stat">
+                    <span>Tempo</span>
+                    <strong id="win-time">00:00</strong>
+                </div>
+                <div class="modal-stat">
+                    <span>Peixinhos</span>
+                    <strong id="win-lives">3/3</strong>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button type="button" id="btn-next-level" class="btn-modal btn-primary">
+                    <span>Próximo Nível →</span>
+                </button>
+                <button type="button" id="btn-close-win" class="btn-modal btn-secondary">
+                    <span>Ver tabuleiro</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Fim dos Peixinhos -->
+    <div id="lose-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="lose-title" hidden>
+        <div class="modal-card">
+            <div class="modal-emoji" aria-hidden="true">😿 🐟</div>
+            <h2 id="lose-title">Acabaram os peixinhos!</h2>
+            <p class="modal-text">Os gatinhos se encostaram ou ficaram fora do lugar. Vamos tentar de novo?</p>
+            <div class="modal-actions">
+                <button type="button" id="btn-retry-level" class="btn-modal btn-primary">
+                    <span>Tentar novamente</span>
+                </button>
+                <button type="button" id="btn-continue-free" class="btn-modal btn-secondary">
+                    <span>Continuar esta fase</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="meowdoku.js"></script>
+</body>
+</html>

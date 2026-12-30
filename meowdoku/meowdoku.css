@@ -1,0 +1,648 @@
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+
+/* =========================================================
+   Meowdoku — Estilo Clean, Pastel & Aconchegante
+   ========================================================= */
+:root {
+    --font-display: "Fredoka", "Plus Jakarta Sans", sans-serif;
+    --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+    --bg-cream: #fff9f6;
+    --bg-blush: #fdf1f4;
+    --bg-peach: #fff4ec;
+
+    --surface: #ffffff;
+    --surface-soft: #faf3f2;
+    --border-soft: #efe1e4;
+
+    --text-main: #553f46;
+    --text-soft: #8d767e;
+
+    --accent: #e5839d;
+    --accent-strong: #d56886;
+    --accent-soft: #ffe5ed;
+
+    --error-red: #e04f5f;
+    --error-bg: rgba(224, 79, 95, 0.25);
+
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+*,
+*::before,
+*::after {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    min-height: 100vh;
+    min-height: 100dvh;
+    font-family: var(--font-sans);
+    color: var(--text-main);
+    background:
+        radial-gradient(circle at 12% 10%, rgba(255, 219, 229, 0.5) 0%, transparent 40%),
+        radial-gradient(circle at 88% 15%, rgba(227, 215, 250, 0.45) 0%, transparent 42%),
+        linear-gradient(165deg, var(--bg-cream) 0%, var(--bg-blush) 55%, var(--bg-peach) 100%);
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: calc(16px + var(--safe-top)) 14px calc(26px + var(--safe-bottom));
+    -webkit-font-smoothing: antialiased;
+}
+
+button,
+a {
+    font-family: inherit;
+    touch-action: manipulation;
+}
+
+.meow-page {
+    width: 100%;
+    max-width: 520px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+/* ===== Cabeçalho ===== */
+.meow-topbar {
+    display: grid;
+    grid-template-columns: 84px 1fr 84px;
+    align-items: center;
+    gap: 10px;
+}
+
+.topbar-spacer {
+    width: 84px;
+}
+
+.icon-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 40px;
+    padding: 0 14px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border-soft);
+    color: var(--text-main);
+    text-decoration: none;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(130, 90, 105, 0.1);
+    transition: transform 0.16s ease, background 0.2s ease, border-color 0.2s ease;
+}
+
+.icon-pill:hover {
+    background: #fff4f7;
+    border-color: var(--accent);
+    transform: translateY(-1px);
+}
+
+.icon-pill:active {
+    transform: scale(0.95);
+}
+
+.icon-pill.active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: #933c58;
+}
+
+.level-heading {
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1.15;
+}
+
+.level-badge {
+    font-family: var(--font-display);
+    font-size: clamp(1.3rem, 5vw, 1.65rem);
+    font-weight: 600;
+    color: #8c5261;
+}
+
+.board-size-label {
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--text-soft);
+    letter-spacing: 0.06em;
+}
+
+/* ===== Card Principal ===== */
+.meow-card {
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--border-soft);
+    border-radius: 26px;
+    padding: clamp(14px, 3.5vw, 22px);
+    box-shadow: 0 18px 46px rgba(130, 90, 105, 0.13);
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+}
+
+/* ===== Status (Gatinhos, Peixinhos e Tempo) ===== */
+.status-pills {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--surface-soft);
+    border: 1px solid var(--border-soft);
+    border-radius: 999px;
+    padding: 6px 13px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--text-main);
+    font-variant-numeric: tabular-nums;
+}
+
+.status-pill strong {
+    color: #3f9161;
+}
+
+.lives-pill {
+    gap: 4px;
+}
+
+.fish {
+    font-size: 0.95rem;
+    transition: opacity 0.3s ease, transform 0.3s ease, filter 0.3s ease;
+}
+
+.fish.lost {
+    opacity: 0.22;
+    filter: grayscale(1);
+    transform: scale(0.85);
+}
+
+/* ===== Faixa das 3 Regras ===== */
+.rules-strip {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+}
+
+.rule-box {
+    background: #fcf6f2;
+    border: 1px solid #f0e3dd;
+    border-radius: 12px;
+    padding: 7px 6px;
+    text-align: center;
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1.25;
+    color: #7d6269;
+    transition: background 0.25s ease, border-color 0.25s ease, color 0.25s ease, transform 0.2s ease;
+}
+
+.rule-box.violated {
+    background: #ffe3e6;
+    border-color: #ef8a96;
+    color: #b83344;
+    transform: scale(1.03);
+}
+
+/* ===== Seletor de Tamanho ===== */
+.size-selector {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.size-btn {
+    border: 1px solid var(--border-soft);
+    background: var(--surface-soft);
+    color: var(--text-soft);
+    font-size: 0.76rem;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.size-btn:hover {
+    border-color: var(--accent);
+    color: var(--text-main);
+}
+
+.size-btn.active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: #933c58;
+}
+
+/* ===== Tabuleiro de Regiões Coloridas ===== */
+.board-wrapper {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+}
+
+.meow-board {
+    --grid-size: 5;
+    width: min(100%, 440px);
+    aspect-ratio: 1 / 1;
+    display: grid;
+    grid-template-columns: repeat(var(--grid-size), 1fr);
+    grid-template-rows: repeat(var(--grid-size), 1fr);
+    gap: 3px;
+    padding: 6px;
+    background: #ffffff;
+    border: 1.5px solid var(--border-soft);
+    border-radius: 18px;
+    box-shadow: inset 0 1px 4px rgba(130, 90, 105, 0.08), 0 8px 24px rgba(130, 90, 105, 0.1);
+    user-select: none;
+    touch-action: none; /* Permite arrastar o dedo para marcar vários X sem rolar a página */
+}
+
+.meow-cell {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border: none;
+    border-radius: 8px;
+    background-color: var(--region-color, #e8d5e0);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    transition: transform 0.12s ease, filter 0.15s ease, box-shadow 0.18s ease;
+    box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.07);
+}
+
+.meow-cell:hover {
+    filter: brightness(1.04);
+}
+
+.meow-cell:active {
+    transform: scale(0.92);
+}
+
+.meow-cell:focus-visible {
+    outline: 2.5px solid #553f46;
+    outline-offset: -2px;
+    z-index: 2;
+}
+
+/* Marcação X */
+.meow-cell.is-x .cell-mark {
+    color: rgba(255, 255, 255, 0.92);
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: calc(clamp(0.85rem, 4.2vw, 1.45rem) * (7 / max(var(--grid-size), 6)));
+    line-height: 1;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
+}
+
+.meow-cell.is-x.auto-x .cell-mark {
+    color: rgba(255, 255, 255, 0.72);
+}
+
+/* Marcação X vermelho (chute errado) */
+.meow-cell.is-wrong-x {
+    cursor: default;
+}
+
+.meow-cell.is-wrong-x .cell-mark {
+    color: #dc2f45;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: calc(clamp(0.95rem, 4.5vw, 1.55rem) * (7 / max(var(--grid-size), 6)));
+    line-height: 1;
+    text-shadow: 0 0 6px rgba(255, 255, 255, 0.7), 0 1px 2px rgba(0, 0, 0, 0.15);
+}
+
+.meow-cell.just-wrong {
+    animation: cellShake 0.34s ease;
+}
+
+/* Gatinho colocado */
+.meow-cell.is-cat {
+    cursor: default;
+}
+
+.meow-cell.is-cat .cell-mark {
+    font-size: calc(clamp(1.05rem, 5.2vw, 1.75rem) * (7 / max(var(--grid-size), 6)));
+    line-height: 1;
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.18));
+    animation: catPop 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Célula revelada por dica */
+.meow-cell.is-hint {
+    box-shadow: inset 0 0 0 2.5px rgba(255, 255, 255, 0.85), inset 0 -2px 0 rgba(0, 0, 0, 0.08);
+}
+
+/* Conflito / Erro */
+.meow-cell.is-conflict {
+    box-shadow: inset 0 0 0 3px var(--error-red), 0 0 0 1px var(--error-red);
+    animation: cellShake 0.32s ease;
+}
+
+.meow-cell.is-conflict::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--error-bg);
+    pointer-events: none;
+}
+
+/* ===== Barra de Dica / Feedback ===== */
+.feedback-bar {
+    text-align: center;
+    font-size: 0.78rem;
+    color: var(--text-soft);
+    min-height: 1.3em;
+    line-height: 1.4;
+    transition: color 0.2s ease;
+}
+
+.feedback-bar.error {
+    color: #c63748;
+    font-weight: 600;
+}
+
+.feedback-bar.success {
+    color: #2f855a;
+    font-weight: 600;
+}
+
+/* ===== Controles Inferiores ===== */
+.bottom-controls {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+}
+
+.circle-action {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 58px;
+    padding: 8px 4px;
+    background: var(--surface-soft);
+    border: 1.5px solid var(--border-soft);
+    border-radius: 16px;
+    color: var(--text-main);
+    cursor: pointer;
+    transition: transform 0.15s ease, background 0.18s ease, border-color 0.18s ease;
+}
+
+.circle-action:hover:not(:disabled) {
+    background: #fff1f5;
+    border-color: var(--accent);
+    transform: translateY(-2px);
+}
+
+.circle-action:active:not(:disabled) {
+    transform: scale(0.95);
+}
+
+.circle-action:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.circle-action.accent-hint {
+    background: #fff8e8;
+    border-color: #f4dfb4;
+}
+
+.circle-action.accent-hint:hover:not(:disabled) {
+    background: #fff2d1;
+    border-color: #eab95f;
+}
+
+.action-emoji {
+    font-size: 1.2rem;
+    line-height: 1;
+}
+
+.action-text {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--text-main);
+}
+
+.badge-count {
+    position: absolute;
+    top: -6px;
+    right: -4px;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: #48b878;
+    color: #fff;
+    font-size: 0.7rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 6px rgba(72, 184, 120, 0.35);
+}
+
+/* ===== Modais (Vitória / Fim dos Peixinhos) ===== */
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(85, 63, 70, 0.42);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 1000;
+    animation: fadeIn 0.25s ease;
+}
+
+.modal-overlay[hidden] {
+    display: none;
+}
+
+.modal-card {
+    width: 100%;
+    max-width: 370px;
+    background: var(--surface);
+    border: 1.5px solid var(--border-soft);
+    border-radius: 28px;
+    padding: 28px 22px;
+    text-align: center;
+    box-shadow: 0 24px 60px rgba(85, 63, 70, 0.25);
+    animation: popModal 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.modal-emoji {
+    font-size: 2.1rem;
+    margin-bottom: 10px;
+    letter-spacing: 5px;
+}
+
+.modal-card h2 {
+    font-family: var(--font-display);
+    font-size: 1.7rem;
+    color: #933c58;
+    margin-bottom: 8px;
+}
+
+.modal-text {
+    font-size: 0.92rem;
+    color: var(--text-soft);
+    line-height: 1.5;
+    margin-bottom: 18px;
+}
+
+.modal-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.modal-stat {
+    background: var(--surface-soft);
+    border: 1px solid var(--border-soft);
+    border-radius: 16px;
+    padding: 11px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.modal-stat span {
+    font-size: 0.72rem;
+    color: var(--text-soft);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+.modal-stat strong {
+    font-family: var(--font-display);
+    font-size: 1.3rem;
+    color: var(--text-main);
+}
+
+.modal-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.btn-modal {
+    min-height: 46px;
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-size: 0.92rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1.5px solid transparent;
+    transition: transform 0.16s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.btn-modal:active {
+    transform: scale(0.97);
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+    color: #fff;
+    box-shadow: 0 8px 20px rgba(213, 104, 134, 0.28);
+}
+
+.btn-secondary {
+    background: var(--surface-soft);
+    border-color: var(--border-soft);
+    color: var(--text-main);
+}
+
+/* ===== Animações ===== */
+@keyframes catPop {
+    0% { transform: scale(0.5); opacity: 0.4; }
+    70% { transform: scale(1.14); }
+    100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes cellShake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-3px); }
+    75% { transform: translateX(3px); }
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes popModal {
+    from { opacity: 0; transform: translateY(14px) scale(0.95); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* ===== Mobile Pequeno ===== */
+@media (max-width: 440px) {
+    body {
+        padding: calc(12px + var(--safe-top)) 10px calc(20px + var(--safe-bottom));
+    }
+
+    .meow-card {
+        padding: 12px;
+        border-radius: 22px;
+        gap: 10px;
+    }
+
+    .icon-pill {
+        height: 36px;
+        padding: 0 11px;
+        font-size: 0.78rem;
+    }
+
+    .rule-box {
+        font-size: 0.67rem;
+        padding: 6px 4px;
+    }
+
+    .meow-board {
+        gap: 2.5px;
+        padding: 5px;
+        border-radius: 15px;
+    }
+
+    .meow-cell {
+        border-radius: 6px;
+    }
+
+    .circle-action {
+        min-height: 54px;
+        border-radius: 14px;
+    }
+}
