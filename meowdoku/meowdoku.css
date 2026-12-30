@@ -75,13 +75,9 @@ a {
 /* ===== Cabeçalho ===== */
 .meow-topbar {
     display: grid;
-    grid-template-columns: 84px 1fr 84px;
+    grid-template-columns: auto 1fr auto;
     align-items: center;
     gap: 10px;
-}
-
-.topbar-spacer {
-    width: 84px;
 }
 
 .icon-pill {
@@ -152,7 +148,94 @@ a {
     box-shadow: 0 18px 46px rgba(130, 90, 105, 0.13);
     display: flex;
     flex-direction: column;
-    gap: 13px;
+    gap: 12px;
+}
+
+/* ===== Seletor Modo História / Modo Livre ===== */
+.mode-switch {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    padding: 4px;
+    background: var(--surface-soft);
+    border: 1px solid var(--border-soft);
+    border-radius: 999px;
+}
+
+.mode-tab {
+    border: none;
+    background: transparent;
+    color: var(--text-soft);
+    font-size: 0.82rem;
+    font-weight: 600;
+    padding: 7px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.mode-tab:hover {
+    color: var(--text-main);
+}
+
+.mode-tab.active {
+    background: var(--surface);
+    color: #933c58;
+    box-shadow: 0 2px 10px rgba(130, 90, 105, 0.14);
+}
+
+/* ===== Banner de Progresso do Modo História ===== */
+.story-banner {
+    background: linear-gradient(135deg, #fff6f8 0%, #fcf4fa 100%);
+    border: 1px solid #f2dce4;
+    border-radius: 16px;
+    padding: 10px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.story-banner[hidden],
+.size-selector[hidden] {
+    display: none;
+}
+
+.story-banner-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.story-chapter-name {
+    color: #7e4b5a;
+}
+
+.story-stars-total {
+    color: #b47c2a;
+    background: #fff8e6;
+    border: 1px solid #f3dfb0;
+    border-radius: 999px;
+    padding: 2px 9px;
+    font-size: 0.74rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.story-progress-track {
+    width: 100%;
+    height: 7px;
+    background: #f1e1e7;
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.story-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #f29cb8 0%, #e5839d 60%, #d56886 100%);
+    border-radius: 999px;
+    transition: width 0.35s ease;
 }
 
 /* ===== Status (Gatinhos, Peixinhos e Tempo) ===== */
@@ -502,10 +585,161 @@ a {
     animation: popModal 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.modal-emoji {
+.modal-emoji,
+.win-stars {
     font-size: 2.1rem;
     margin-bottom: 10px;
     letter-spacing: 5px;
+}
+
+/* ===== Modal: Mapa de Fases ===== */
+.modal-levels {
+    max-width: 440px;
+    max-height: 84dvh;
+    padding: 22px 18px;
+    display: flex;
+    flex-direction: column;
+    text-align: left;
+}
+
+.levels-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.levels-header h2 {
+    font-size: 1.45rem;
+    margin-bottom: 2px;
+}
+
+.levels-subtitle {
+    font-size: 0.8rem;
+    color: var(--text-soft);
+}
+
+.btn-close-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1px solid var(--border-soft);
+    background: var(--surface-soft);
+    color: var(--text-main);
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.btn-close-icon:hover {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+}
+
+.chapters-list {
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-right: 4px;
+}
+
+.chapter-card {
+    background: var(--surface-soft);
+    border: 1px solid var(--border-soft);
+    border-radius: 18px;
+    padding: 12px;
+}
+
+.chapter-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.chapter-title {
+    font-family: var(--font-display);
+    font-size: 0.98rem;
+    font-weight: 600;
+    color: var(--text-main);
+}
+
+.chapter-size {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--text-soft);
+    background: var(--surface);
+    border: 1px solid var(--border-soft);
+    border-radius: 999px;
+    padding: 2px 8px;
+}
+
+.chapter-levels-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 7px;
+}
+
+.level-node {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 52px;
+    padding: 6px 2px;
+    border-radius: 13px;
+    border: 1.5px solid var(--border-soft);
+    background: var(--surface);
+    color: var(--text-main);
+    cursor: pointer;
+    transition: transform 0.15s ease, border-color 0.18s ease, background 0.18s ease;
+}
+
+.level-node:hover:not(:disabled) {
+    border-color: var(--accent);
+    background: #fff4f7;
+    transform: translateY(-1px);
+}
+
+.level-node:active:not(:disabled) {
+    transform: scale(0.95);
+}
+
+.level-node.current {
+    border-color: var(--accent-strong);
+    background: var(--accent-soft);
+    box-shadow: 0 4px 12px rgba(213, 104, 134, 0.22);
+}
+
+.level-node.completed {
+    border-color: #b8dfca;
+    background: #f3fbf6;
+}
+
+.level-node.locked {
+    opacity: 0.5;
+    background: #f3ecee;
+    cursor: not-allowed;
+}
+
+.level-node-num {
+    font-family: var(--font-display);
+    font-size: 0.98rem;
+    font-weight: 600;
+    line-height: 1;
+}
+
+.level-node-stars {
+    font-size: 0.62rem;
+    line-height: 1;
+    letter-spacing: -1px;
+    min-height: 11px;
 }
 
 .modal-card h2 {

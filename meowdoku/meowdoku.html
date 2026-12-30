@@ -18,15 +18,46 @@
 
             <div class="level-heading">
                 <span class="level-badge" id="level-title">Nível 1</span>
-                <span class="board-size-label" id="board-size-label">5 × 5</span>
+                <span class="board-size-label" id="board-size-label">Cap. 1 · Soneca no Sol · 5×5</span>
             </div>
 
-            <div class="topbar-spacer" aria-hidden="true"></div>
+            <button type="button" id="btn-levels" class="icon-pill" aria-label="Abrir mapa de fases" title="Mapa de fases">
+                <span aria-hidden="true">🗺️</span>
+                <span>Fases</span>
+            </button>
         </header>
 
         <main class="meow-card">
+            <section class="mode-switch" role="tablist" aria-label="Modo de jogo">
+                <button type="button" class="mode-tab active" data-mode="story" role="tab" aria-selected="true">
+                    📖 Modo História
+                </button>
+                <button type="button" class="mode-tab" data-mode="free" role="tab" aria-selected="false">
+                    🎲 Modo Livre
+                </button>
+            </section>
+
+            <section class="story-banner" id="story-banner" aria-label="Progresso do Modo História">
+                <div class="story-banner-top">
+                    <span class="story-chapter-name" id="story-chapter-name">☀️ Cap. 1: Soneca no Sol</span>
+                    <span class="story-stars-total" id="story-stars-total">⭐ 0/90</span>
+                </div>
+                <div class="story-progress-track" aria-hidden="true">
+                    <div class="story-progress-fill" id="story-progress-fill" style="width: 0%"></div>
+                </div>
+            </section>
+
+            <section class="size-selector" id="size-selector" aria-label="Tamanho do tabuleiro" hidden>
+                <button type="button" class="size-btn active" data-size="5">5×5</button>
+                <button type="button" class="size-btn" data-size="6">6×6</button>
+                <button type="button" class="size-btn" data-size="7">7×7</button>
+                <button type="button" class="size-btn" data-size="8">8×8</button>
+                <button type="button" class="size-btn" data-size="9">9×9</button>
+                <button type="button" class="size-btn" data-size="10">10×10</button>
+            </section>
+
             <section class="status-pills" aria-label="Progresso e vidas">
-                <div class="status-pill" title="Gatinhos colocados">
+                <div class="status-pill" title="Gatinhos encontrados">
                     <span class="cat-mini" aria-hidden="true">🐱</span>
                     <strong id="cats-progress">0/5</strong>
                 </div>
@@ -49,15 +80,6 @@
                 <div class="rule-box" id="rule-touch">Gatinhos não<br>se tocam</div>
             </section>
 
-            <section class="size-selector" aria-label="Tamanho do tabuleiro">
-                <button type="button" class="size-btn active" data-size="5">5×5</button>
-                <button type="button" class="size-btn" data-size="6">6×6</button>
-                <button type="button" class="size-btn" data-size="7">7×7</button>
-                <button type="button" class="size-btn" data-size="8">8×8</button>
-                <button type="button" class="size-btn" data-size="9">9×9</button>
-                <button type="button" class="size-btn" data-size="10">10×10</button>
-            </section>
-
             <section class="board-wrapper" aria-label="Tabuleiro Meowdoku">
                 <div id="meow-board" class="meow-board" role="grid" aria-label="Tabuleiro de regiões coloridas"></div>
             </section>
@@ -67,7 +89,7 @@
             </p>
 
             <section class="bottom-controls" aria-label="Ações da partida">
-                <button type="button" id="btn-undo" class="circle-action" title="Desfazer última jogada" aria-label="Desfazer">
+                <button type="button" id="btn-undo" class="circle-action" title="Desfazer última marcação" aria-label="Desfazer">
                     <span class="action-emoji" aria-hidden="true">↩️</span>
                     <span class="action-text">Desfazer</span>
                 </button>
@@ -83,18 +105,32 @@
                     <span class="action-text">Reiniciar</span>
                 </button>
 
-                <button type="button" id="btn-new" class="circle-action" title="Gerar nova fase" aria-label="Nova fase">
-                    <span class="action-emoji" aria-hidden="true">✨</span>
-                    <span class="action-text">Nova</span>
+                <button type="button" id="btn-secondary-action" class="circle-action" title="Abrir fases" aria-label="Fases">
+                    <span class="action-emoji" id="secondary-action-emoji" aria-hidden="true">🗺️</span>
+                    <span class="action-text" id="secondary-action-text">Fases</span>
                 </button>
             </section>
         </main>
     </div>
 
+    <!-- Modal: Mapa de Fases do Modo História -->
+    <div id="levels-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="levels-title" hidden>
+        <div class="modal-card modal-levels">
+            <div class="levels-header">
+                <div>
+                    <h2 id="levels-title">📖 Modo História</h2>
+                    <p class="levels-subtitle" id="levels-subtitle">30 fases em 6 capítulos</p>
+                </div>
+                <button type="button" id="btn-close-levels" class="btn-close-icon" aria-label="Fechar mapa de fases">✕</button>
+            </div>
+            <div id="chapters-list" class="chapters-list"></div>
+        </div>
+    </div>
+
     <!-- Modal de Vitória -->
     <div id="win-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="win-title" hidden>
         <div class="modal-card">
-            <div class="modal-emoji" aria-hidden="true">😻 🐾 🐟</div>
+            <div class="win-stars" id="win-stars" aria-label="3 estrelas">⭐⭐⭐</div>
             <h2 id="win-title">Miau-ravilhoso!</h2>
             <p class="modal-text" id="win-subtitle">Você completou o Nível 1 com perfeição! 💕</p>
             <div class="modal-stats">
@@ -123,7 +159,7 @@
         <div class="modal-card">
             <div class="modal-emoji" aria-hidden="true">😿 🐟</div>
             <h2 id="lose-title">Acabaram os peixinhos!</h2>
-            <p class="modal-text">Os gatinhos se encostaram ou ficaram fora do lugar. Vamos tentar de novo?</p>
+            <p class="modal-text">Os gatinhos se esconderam bem nessa fase. Vamos tentar de novo?</p>
             <div class="modal-actions">
                 <button type="button" id="btn-retry-level" class="btn-modal btn-primary">
                     <span>Tentar novamente</span>

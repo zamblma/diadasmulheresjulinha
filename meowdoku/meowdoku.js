@@ -15,6 +15,18 @@
         "#9db8f2"  // azul periwinkle
     ];
 
+    // Capítulos do Modo História (30 níveis progressivos)
+    const STORY_CHAPTERS = [
+        { id: 1, icon: "☀️", name: "Soneca no Sol",       size: 5,  start: 1,  end: 5  },
+        { id: 2, icon: "🌸", name: "Jardim das Flores",   size: 6,  start: 6,  end: 10 },
+        { id: 3, icon: "🥐", name: "Padaria dos Miaus",   size: 7,  start: 11, end: 15 },
+        { id: 4, icon: "🌙", name: "Telhados ao Luar",    size: 8,  start: 16, end: 20 },
+        { id: 5, icon: "🛋️", name: "Castelo de Almofadas", size: 9,  start: 21, end: 25 },
+        { id: 6, icon: "👑", name: "Reino dos Gatinhos",  size: 10, start: 26, end: 30 }
+    ];
+
+    const TOTAL_STORY_LEVELS = 30;
+
     // Estados de uma célula:
     // 0 = vazia, 1 = X branco (nota), 2 = gato confirmado (🐱), 3 = X vermelho (chute errado)
     const CELL_EMPTY = 0;
@@ -24,12 +36,16 @@
 
     const MAX_LIVES = 3;
     const MAX_HINTS = 3;
-    const STORAGE_KEY = "meowdoku_progress_v2";
+    const STORAGE_KEY = "meowdoku_story_v1";
     const DEFAULT_HINT_HTML =
         "1 toque marca <strong>✕</strong> · 2 toques coloca <strong>🐱</strong> · arraste para marcar ou apagar <strong>✕</strong>";
 
     const state = {
-        level: 1,
+        gameMode: "story",   // "story" | "free"
+        storyLevel: 1,       // nível atual no Modo História (1..30)
+        unlockedLevel: 1,    // maior nível desbloqueado no Modo História (1..30)
+        starsByLevel: {},    // { "1": 3, "2": 2, ... }
+        freeSize: 6,         // tamanho escolhido no Modo Livre
         size: 5,
         regions: [],         // matriz N×N com ID da região (0..N-1)
         solution: [],        // array de tamanho N: solution[row] = col do gato
@@ -57,18 +73,36 @@
     const livesDisplayEl = document.getElementById("lives-display");
     const timerEl = document.getElementById("timer-display");
     const feedbackBarEl = document.getElementById("feedback-bar");
+
+    const modeTabs = Array.from(document.querySelectorAll(".mode-tab"));
+    const storyBannerEl = document.getElementById("story-banner");
+    const storyChapterNameEl = document.getElementById("story-chapter-name");
+    const storyStarsTotalEl = document.getElementById("story-stars-total");
+    const storyProgressFillEl = document.getElementById("story-progress-fill");
+    const sizeSelectorEl = document.getElementById("size-selector");
+    const sizeButtons = Array.from(document.querySelectorAll(".size-btn"));
+
+    const btnLevels = document.getElementById("btn-levels");
     const btnUndo = document.getElementById("btn-undo");
     const btnHint = document.getElementById("btn-hint");
     const hintCountEl = document.getElementById("hint-count");
     const btnRestart = document.getElementById("btn-restart");
-    const btnNew = document.getElementById("btn-new");
-    const sizeButtons = Array.from(document.querySelectorAll(".size-btn"));
+    const btnSecondaryAction = document.getElementById("btn-secondary-action");
+    const secondaryActionEmoji = document.getElementById("secondary-action-emoji");
+    const secondaryActionText = document.getElementById("secondary-action-text");
 
     const ruleColorEl = document.getElementById("rule-color");
     const ruleLineEl = document.getElementById("rule-line");
     const ruleTouchEl = document.getElementById("rule-touch");
 
+    const levelsModal = document.getElementById("levels-modal");
+    const levelsSubtitleEl = document.getElementById("levels-subtitle");
+    const chaptersListEl = document.getElementById("chapters-list");
+    const btnCloseLevels = document.getElementById("btn-close-levels");
+
     const winModal = document.getElementById("win-modal");
+    const winStarsEl = document.getElementById("win-stars");
+    const winTitleEl = document.getElementById("win-title");
     const winSubtitleEl = document.getElementById("win-subtitle");
     const winTimeEl = document.getElementById("win-time");
     const winLivesEl = document.getElementById("win-lives");
@@ -79,13 +113,46 @@
     const btnRetryLevel = document.getElementById("btn-retry-level");
     const btnContinueFree = document.getElementById("btn-continue-free");
 
+    // PRNG determinístico (Mulberry32) para que cada fase do Modo História seja fixa e única
+    function createSeededRng(seed) {
+        let a = seed >>> 0;
+        return function () {
+            a |= 0;
+            a = (a + 0x6d2b79f5) | 0;
+            let t = Math.imul(a ^ (a >>> 15), 1 | a);
+            t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+    }
+
+    function getChapterForLevel(level) {
+        return (
+            STORY_CHAPTERS.find((ch) => level >= ch.start && level <= ch.end) ||
+            STORY_CHAPTERS[STORY_CHAPTERS.length - 1]
+        );
+    }
+
+    function getTotalStars() {
+        return Object.values(state.starsByLevel).reduce((sum, s) => sum + (Number(s) || 0), 0);
+    }
+
+    function getCompletedCount() {
+        return Object.keys(state.starsByLevel).length;
+    }
+
     function loadProgress() {
         try {
             const raw = localStorage.getItem(STORAGE_KEY);
             if (!raw) return;
             const parsed = JSON.parse(raw);
-            if (typeof parsed.level === "number" && parsed.level >= 1) {
-                state.level = parsed.level;
+            if (typeof parsed.unlockedLevel === "number") {
+                state.unlockedLevel = Math.min(TOTAL_STORY_LEVELS, Math.max(1, parsed.unlockedLevel));
+            }
+            if (typeof parsed.storyLevel === "number") {
+                state.storyLevel = Math.min(state.unlockedLevel, Math.max(1, parsed.storyLevel));
+            }
+            if (parsed.starsByLevel && typeof parsed.starsByLevel === "object") {
+                state.starsByLevel = parsed.starsByLevel;
             }
         } catch (_) {
             // Ignora erro de storage
@@ -94,38 +161,36 @@
 
     function saveProgress() {
         try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify({ level: state.level }));
+            localStorage.setItem(
+                STORAGE_KEY,
+                JSON.stringify({
+                    unlockedLevel: state.unlockedLevel,
+                    storyLevel: state.storyLevel,
+                    starsByLevel: state.starsByLevel
+                })
+            );
         } catch (_) {
             // Ignora erro de storage
         }
     }
 
-    function sizeForLevel(level) {
-        if (level <= 2) return 5;
-        if (level <= 4) return 6;
-        if (level <= 7) return 7;
-        if (level <= 11) return 8;
-        if (level <= 14) return 9;
-        return 10;
-    }
-
-    function shuffle(arr) {
+    function shuffle(arr, rng) {
         const copy = arr.slice();
         for (let i = copy.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
+            const j = Math.floor(rng() * (i + 1));
             [copy[i], copy[j]] = [copy[j], copy[i]];
         }
         return copy;
     }
 
     // 1) Gera uma colocação válida de N gatos (1 por linha, 1 por coluna, sem se tocar nem na diagonal)
-    function generateCatPlacement(n) {
+    function generateCatPlacement(n, rng) {
         const cols = Array(n).fill(-1);
         const usedCol = Array(n).fill(false);
 
         function backtrack(row) {
             if (row === n) return true;
-            const candidates = shuffle(Array.from({ length: n }, (_, i) => i));
+            const candidates = shuffle(Array.from({ length: n }, (_, i) => i), rng);
             for (const c of candidates) {
                 if (usedCol[c]) continue;
                 if (row > 0 && Math.abs(cols[row - 1] - c) <= 1) continue;
@@ -142,7 +207,7 @@
     }
 
     // 2) Gera N regiões coloridas contíguas crescendo a partir de cada gato da solução
-    function generateRegions(n, solution) {
+    function generateRegions(n, solution, rng) {
         const regions = Array.from({ length: n }, () => Array(n).fill(-1));
         const frontiers = Array.from({ length: n }, () => []);
         const dirs = [
@@ -167,7 +232,7 @@
         }
 
         const regionSizes = Array(n).fill(1);
-        const regionBias = Array.from({ length: n }, () => 0.4 + Math.random() * 1.6);
+        const regionBias = Array.from({ length: n }, () => 0.4 + rng() * 1.6);
 
         while (remaining > 0) {
             const activeIds = [];
@@ -180,7 +245,7 @@
             let chosenId = activeIds[0];
             let bestScore = -Infinity;
             for (const id of activeIds) {
-                const score = Math.random() * regionBias[id] + (2.5 / (regionSizes[id] + 1));
+                const score = rng() * regionBias[id] + (2.5 / (regionSizes[id] + 1));
                 if (score > bestScore) {
                     bestScore = score;
                     chosenId = id;
@@ -188,7 +253,7 @@
             }
 
             const f = frontiers[chosenId];
-            const pickIdx = Math.floor(Math.random() * f.length);
+            const pickIdx = Math.floor(rng() * f.length);
             const [pr, pc] = f.splice(pickIdx, 1)[0];
 
             if (regions[pr][pc] !== -1) continue;
@@ -284,18 +349,18 @@
         return count;
     }
 
-    function generateUniquePuzzle(n) {
+    function generateUniquePuzzle(n, rng = Math.random) {
         const maxAttempts = n >= 9 ? 140 : 80;
         let fallback = null;
 
         for (let attempt = 0; attempt < maxAttempts; attempt++) {
-            const solution = generateCatPlacement(n);
+            const solution = generateCatPlacement(n, rng);
             if (!solution) continue;
-            const regions = generateRegions(n, solution);
+            const regions = generateRegions(n, solution, rng);
             if (!fallback) fallback = { solution, regions };
 
             if (countSolutions(n, regions, 2) === 1) {
-                const colorPerm = shuffle(Array.from({ length: n }, (_, i) => i));
+                const colorPerm = shuffle(Array.from({ length: n }, (_, i) => i), rng);
                 const remapped = regions.map((row) => row.map((id) => colorPerm[id]));
                 return { solution, regions: remapped };
             }
@@ -403,6 +468,122 @@
         }
     }
 
+    function updateStoryHeaderUI() {
+        const isStory = state.gameMode === "story";
+
+        modeTabs.forEach((tab) => {
+            const active = tab.dataset.mode === state.gameMode;
+            tab.classList.toggle("active", active);
+            tab.setAttribute("aria-selected", String(active));
+        });
+
+        storyBannerEl.hidden = !isStory;
+        sizeSelectorEl.hidden = isStory;
+
+        if (isStory) {
+            const chapter = getChapterForLevel(state.storyLevel);
+            levelTitleEl.textContent = `Nível ${state.storyLevel}`;
+            boardSizeLabelEl.textContent = `Cap. ${chapter.id} · ${chapter.name} · ${chapter.size}×${chapter.size}`;
+            storyChapterNameEl.textContent = `${chapter.icon} Cap. ${chapter.id}: ${chapter.name}`;
+            storyStarsTotalEl.textContent = `⭐ ${getTotalStars()}/${TOTAL_STORY_LEVELS * 3}`;
+
+            const pct = Math.round((getCompletedCount() / TOTAL_STORY_LEVELS) * 100);
+            storyProgressFillEl.style.width = `${pct}%`;
+
+            secondaryActionEmoji.textContent = "🗺️";
+            secondaryActionText.textContent = "Fases";
+            btnSecondaryAction.title = "Abrir mapa de fases";
+            btnSecondaryAction.setAttribute("aria-label", "Abrir mapa de fases");
+        } else {
+            levelTitleEl.textContent = "Modo Livre";
+            boardSizeLabelEl.textContent = `Tabuleiro ${state.freeSize} × ${state.freeSize}`;
+
+            sizeButtons.forEach((btn) => {
+                btn.classList.toggle("active", Number(btn.dataset.size) === state.freeSize);
+            });
+
+            secondaryActionEmoji.textContent = "✨";
+            secondaryActionText.textContent = "Nova";
+            btnSecondaryAction.title = "Gerar nova fase aleatória";
+            btnSecondaryAction.setAttribute("aria-label", "Gerar nova fase");
+        }
+    }
+
+    function renderLevelsModal() {
+        const totalStars = getTotalStars();
+        const done = getCompletedCount();
+        levelsSubtitleEl.textContent = `${done}/${TOTAL_STORY_LEVELS} fases concluídas · ⭐ ${totalStars}/${TOTAL_STORY_LEVELS * 3}`;
+
+        chaptersListEl.innerHTML = "";
+        STORY_CHAPTERS.forEach((chapter) => {
+            const card = document.createElement("div");
+            card.className = "chapter-card";
+
+            const head = document.createElement("div");
+            head.className = "chapter-head";
+            head.innerHTML = `
+                <span class="chapter-title">${chapter.icon} Cap. ${chapter.id} · ${chapter.name}</span>
+                <span class="chapter-size">${chapter.size}×${chapter.size}</span>
+            `;
+            card.appendChild(head);
+
+            const grid = document.createElement("div");
+            grid.className = "chapter-levels-grid";
+
+            for (let lvl = chapter.start; lvl <= chapter.end; lvl++) {
+                const unlocked = lvl <= state.unlockedLevel;
+                const stars = Number(state.starsByLevel[String(lvl)]) || 0;
+                const isCurrent = state.gameMode === "story" && state.storyLevel === lvl;
+
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "level-node";
+                if (!unlocked) btn.classList.add("locked");
+                else if (isCurrent) btn.classList.add("current");
+                else if (stars > 0) btn.classList.add("completed");
+
+                btn.disabled = !unlocked;
+                btn.setAttribute(
+                    "aria-label",
+                    unlocked
+                        ? `Nível ${lvl}${stars > 0 ? `, ${stars} estrelas` : ""}`
+                        : `Nível ${lvl} bloqueado`
+                );
+
+                const starsText = !unlocked
+                    ? "🔒"
+                    : stars > 0
+                        ? "⭐".repeat(stars)
+                        : isCurrent
+                            ? "🐾"
+                            : "·";
+
+                btn.innerHTML = `
+                    <span class="level-node-num">${lvl}</span>
+                    <span class="level-node-stars">${starsText}</span>
+                `;
+
+                if (unlocked) {
+                    btn.addEventListener("click", () => {
+                        levelsModal.hidden = true;
+                        state.gameMode = "story";
+                        startStoryLevel(lvl);
+                    });
+                }
+
+                grid.appendChild(btn);
+            }
+
+            card.appendChild(grid);
+            chaptersListEl.appendChild(card);
+        });
+    }
+
+    function openLevelsModal() {
+        renderLevelsModal();
+        levelsModal.hidden = false;
+    }
+
     function buildBoardDOM() {
         const n = state.size;
         boardEl.style.setProperty("--grid-size", String(n));
@@ -442,7 +623,6 @@
         }
     }
 
-    // Arrastar o dedo no celular (touch) ou mouse no PC
     boardEl.addEventListener("pointermove", (e) => {
         if (!state.isDragging) return;
         const target = document.elementFromPoint(e.clientX, e.clientY);
@@ -456,7 +636,6 @@
     function finishPointerInteraction() {
         if (!state.isDragging) return;
 
-        // Se começou em uma célula com X branco e soltou sem arrastar, tenta colocar o gatinho!
         if (state.dragMode === "remove-x" && !state.didDragMove && state.dragStartCell) {
             const { row, col } = state.dragStartCell;
             if (state.cells[row][col] === CELL_X) {
@@ -482,11 +661,7 @@
         if (state.completed) return;
 
         const current = state.cells[row][col];
-
-        // Gatinhos já encontrados e X vermelhos ficam travados
-        if (current === CELL_CAT || current === CELL_WRONG_X) {
-            return;
-        }
+        if (current === CELL_CAT || current === CELL_WRONG_X) return;
 
         if (current === CELL_EMPTY) {
             pushHistory();
@@ -534,7 +709,6 @@
         }
     }
 
-    // Clique direito no PC tenta colocar o gatinho direto
     function tryPlaceCatDirect(row, col) {
         if (state.completed) return;
         const current = state.cells[row][col];
@@ -542,7 +716,6 @@
         placeCatAt(row, col);
     }
 
-    // Validação direta contra a solução única da fase (igual ao Meowdoku original!)
     function placeCatAt(row, col) {
         const isCorrectSpot = state.solution[row] === col;
 
@@ -570,15 +743,62 @@
         return count;
     }
 
+    function calculateEarnedStars() {
+        if (state.unlimitedLives) return 1;
+        if (state.lives >= 3) return 3;
+        if (state.lives === 2) return 2;
+        return 1;
+    }
+
     function checkVictory() {
-        if (countFoundCats() === state.size) {
-            state.completed = true;
-            stopTimer();
-            winSubtitleEl.textContent = `Você encontrou todos os gatinhos do Nível ${state.level} (${state.size}×${state.size})! 💕`;
-            winTimeEl.textContent = formatTime(state.seconds);
-            winLivesEl.textContent = state.unlimitedLives ? "Livre" : `${state.lives}/${MAX_LIVES}`;
-            winModal.hidden = false;
+        if (countFoundCats() !== state.size) return;
+
+        state.completed = true;
+        stopTimer();
+
+        const earnedStars = calculateEarnedStars();
+        winStarsEl.textContent = "⭐".repeat(earnedStars);
+        winStarsEl.setAttribute("aria-label", `${earnedStars} estrelas`);
+        winTimeEl.textContent = formatTime(state.seconds);
+        winLivesEl.textContent = state.unlimitedLives ? "Livre" : `${state.lives}/${MAX_LIVES}`;
+
+        if (state.gameMode === "story") {
+            const key = String(state.storyLevel);
+            const prevBest = Number(state.starsByLevel[key]) || 0;
+            if (earnedStars > prevBest) {
+                state.starsByLevel[key] = earnedStars;
+            }
+
+            const hasNext = state.storyLevel < TOTAL_STORY_LEVELS;
+            if (hasNext && state.storyLevel + 1 > state.unlockedLevel) {
+                state.unlockedLevel = state.storyLevel + 1;
+            }
+            saveProgress();
+            updateStoryHeaderUI();
+
+            const chapter = getChapterForLevel(state.storyLevel);
+            if (!hasNext) {
+                winTitleEl.textContent = "Rainha do Meowdoku! 👑";
+                winSubtitleEl.textContent = "Você zerou todos os 30 níveis do Modo História! Parabéns, amor! 💕";
+                btnNextLevel.querySelector("span").textContent = "Ver Mapa de Fases 🗺️";
+            } else {
+                const nextChapter = getChapterForLevel(state.storyLevel + 1);
+                const unlockedNewChapter = nextChapter.id !== chapter.id;
+                winTitleEl.textContent = unlockedNewChapter
+                    ? `Capítulo ${chapter.id} concluído! 🎉`
+                    : "Miau-ravilhoso!";
+                winSubtitleEl.textContent = unlockedNewChapter
+                    ? `Você desbloqueou o Cap. ${nextChapter.id}: ${nextChapter.name} (${nextChapter.size}×${nextChapter.size})! 💕`
+                    : `Nível ${state.storyLevel} completo! Pronto para o Nível ${state.storyLevel + 1}? 💕`;
+                btnNextLevel.querySelector("span").textContent = `Próximo Nível (${state.storyLevel + 1}) →`;
+            }
+        } else {
+            winTitleEl.textContent = "Miau-ravilhoso!";
+            winSubtitleEl.textContent = `Você completou o tabuleiro ${state.size}×${state.size} no Modo Livre! 💕`;
+            btnNextLevel.querySelector("span").textContent = "Nova Fase Aleatória ✨";
         }
+
+        winModal.hidden = false;
     }
 
     function renderBoard(wrongAnimCell = null) {
@@ -650,7 +870,6 @@
         checkVictory();
     }
 
-    // Desfaz marcações de X branco, preservando gatos já encontrados e X vermelhos
     function undoMove() {
         if (state.completed || state.history.length === 0) return;
         const prev = state.history.pop();
@@ -685,38 +904,93 @@
         renderBoard();
     }
 
-    function startLevel(customSize = null) {
-        winModal.hidden = true;
-        loseModal.hidden = true;
+    function startStoryLevel(level) {
+        const clamped = Math.min(state.unlockedLevel, Math.max(1, level));
+        state.gameMode = "story";
+        state.storyLevel = clamped;
+        saveProgress();
 
-        const n = customSize || sizeForLevel(state.level);
-        state.size = n;
+        const chapter = getChapterForLevel(clamped);
+        state.size = chapter.size;
 
-        const puzzle = generateUniquePuzzle(n);
+        // Seed determinística por nível: cada nível do Modo História é sempre o mesmo desafio
+        const rng = createSeededRng(20260831 + clamped * 7919);
+        const puzzle = generateUniquePuzzle(state.size, rng);
         state.solution = puzzle.solution;
         state.regions = puzzle.regions;
 
-        levelTitleEl.textContent = `Nível ${state.level}`;
-        boardSizeLabelEl.textContent = `${n} × ${n}`;
+        updateStoryHeaderUI();
+        buildBoardDOM();
+        restartCurrentPuzzle();
+    }
 
-        sizeButtons.forEach((btn) => {
-            btn.classList.toggle("active", Number(btn.dataset.size) === n);
-        });
+    function startFreeGame(size = state.freeSize) {
+        state.gameMode = "free";
+        state.freeSize = size;
+        state.size = size;
 
+        const puzzle = generateUniquePuzzle(size, Math.random);
+        state.solution = puzzle.solution;
+        state.regions = puzzle.regions;
+
+        updateStoryHeaderUI();
         buildBoardDOM();
         restartCurrentPuzzle();
     }
 
     // Event listeners
+    modeTabs.forEach((tab) => {
+        tab.addEventListener("click", () => {
+            const targetMode = tab.dataset.mode;
+            if (targetMode === state.gameMode) return;
+            if (targetMode === "story") {
+                startStoryLevel(state.storyLevel);
+            } else {
+                startFreeGame(state.freeSize);
+            }
+        });
+    });
+
+    sizeButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+            const size = Number(btn.dataset.size);
+            if (size >= 5 && size <= 10) {
+                startFreeGame(size);
+            }
+        });
+    });
+
+    btnLevels.addEventListener("click", openLevelsModal);
+    btnCloseLevels.addEventListener("click", () => {
+        levelsModal.hidden = true;
+    });
+    levelsModal.addEventListener("click", (e) => {
+        if (e.target === levelsModal) levelsModal.hidden = true;
+    });
+
     btnUndo.addEventListener("click", undoMove);
     btnHint.addEventListener("click", useHint);
     btnRestart.addEventListener("click", restartCurrentPuzzle);
-    btnNew.addEventListener("click", () => startLevel(state.size));
+
+    btnSecondaryAction.addEventListener("click", () => {
+        if (state.gameMode === "story") {
+            openLevelsModal();
+        } else {
+            startFreeGame(state.freeSize);
+        }
+    });
 
     btnNextLevel.addEventListener("click", () => {
-        state.level++;
-        saveProgress();
-        startLevel();
+        winModal.hidden = true;
+        if (state.gameMode === "story") {
+            if (state.storyLevel < TOTAL_STORY_LEVELS) {
+                startStoryLevel(state.storyLevel + 1);
+            } else {
+                openLevelsModal();
+            }
+        } else {
+            startFreeGame(state.freeSize);
+        }
     });
 
     btnCloseWin.addEventListener("click", () => {
@@ -738,23 +1012,20 @@
         }, 1000);
     });
 
-    sizeButtons.forEach((btn) => {
-        btn.addEventListener("click", () => {
-            const size = Number(btn.dataset.size);
-            if (size >= 5 && size <= 10) {
-                startLevel(size);
-            }
-        });
-    });
-
     document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+            levelsModal.hidden = true;
+            winModal.hidden = true;
+            loseModal.hidden = true;
+            return;
+        }
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
             e.preventDefault();
             undoMove();
         }
     });
 
-    // Inicialização
+    // Inicialização no Modo História
     loadProgress();
-    startLevel();
+    startStoryLevel(state.storyLevel);
 })();
