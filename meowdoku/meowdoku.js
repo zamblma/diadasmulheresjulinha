@@ -27,6 +27,19 @@
 
     const TOTAL_STORY_LEVELS = 30;
 
+    // 3 imagens personalizadas de gatinhos (versões otimizadas 256x256)
+    const CAT_IMAGES = [
+        "gatos/1.png",
+        "gatos/2.png",
+        "gatos/3.png"
+    ];
+
+    // Pré-carrega as imagens dos gatinhos para aparecerem instantaneamente
+    CAT_IMAGES.forEach((src) => {
+        const img = new Image();
+        img.src = src;
+    });
+
     // Estados de uma célula:
     // 0 = vazia, 1 = X branco (nota), 2 = gato confirmado (🐱), 3 = X vermelho (chute errado)
     const CELL_EMPTY = 0;
@@ -36,9 +49,10 @@
 
     const MAX_LIVES = 3;
     const MAX_HINTS = 3;
+    const DOUBLE_TAP_MS = 320;
     const STORAGE_KEY = "meowdoku_story_v1";
     const DEFAULT_HINT_HTML =
-        "1 toque marca <strong>✕</strong> · 2 toques coloca <strong>🐱</strong> · arraste para marcar ou apagar <strong>✕</strong>";
+        "1 toque marca/apaga <strong>✕</strong> · toque duplo coloca <strong>🐱</strong> · arraste para vários <strong>✕</strong>";
 
     const state = {
         gameMode: "story",   // "story" | "free"
@@ -58,11 +72,12 @@
         seconds: 0,
         timerId: null,
         completed: false,
-        // Controle de clique/arrasto
+        // Controle de clique/arrasto e duplo toque
         isDragging: false,
         dragMode: null,      // "add-x" | "remove-x"
         dragStartCell: null, // { row, col }
-        didDragMove: false
+        didDragMove: false,
+        lastTap: null        // { row, col, time }
     };
 
     // Elementos DOM
@@ -636,11 +651,9 @@
     function finishPointerInteraction() {
         if (!state.isDragging) return;
 
-        if (state.dragMode === "remove-x" && !state.didDragMove && state.dragStartCell) {
-            const { row, col } = state.dragStartCell;
-            if (state.cells[row][col] === CELL_X) {
-                placeCatAt(row, col);
-            }
+        // Se arrastou para outra célula, não conta como início de duplo toque
+        if (state.didDragMove) {
+            state.lastTap = null;
         }
 
         state.isDragging = false;
@@ -655,6 +668,7 @@
         state.dragMode = null;
         state.dragStartCell = null;
         state.didDragMove = false;
+        state.lastTap = null;
     });
 
     function onCellPointerDown(row, col) {
@@ -663,7 +677,30 @@
         const current = state.cells[row][col];
         if (current === CELL_CAT || current === CELL_WRONG_X) return;
 
+        const now = Date.now();
+        const isDoubleTap = Boolean(
+            state.lastTap &&
+            state.lastTap.row === row &&
+            state.lastTap.col === col &&
+            now - state.lastTap.time <= DOUBLE_TAP_MS
+        );
+
+        // Clique/toque duplo rápido na mesma célula: tenta colocar o gatinho!
+        if (isDoubleTap) {
+            state.lastTap = null;
+            state.isDragging = false;
+            state.dragMode = null;
+            state.dragStartCell = null;
+            state.didDragMove = false;
+            placeCatAt(row, col);
+            return;
+        }
+
+        // Registra este toque para detectar eventual duplo toque
+        state.lastTap = { row, col, time: now };
+
         if (current === CELL_EMPTY) {
+            // 1 toque em vazia: marca X (e arrastar marca mais X)
             pushHistory();
             state.cells[row][col] = CELL_X;
             state.isDragging = true;
@@ -672,10 +709,14 @@
             state.didDragMove = false;
             renderBoard();
         } else if (current === CELL_X) {
+            // 1 toque em X: desmarca o X (e arrastar apaga mais X)
+            pushHistory();
+            state.cells[row][col] = CELL_EMPTY;
             state.isDragging = true;
             state.dragMode = "remove-x";
             state.dragStartCell = { row, col };
             state.didDragMove = false;
+            renderBoard();
         }
     }
 
@@ -684,28 +725,21 @@
 
         const start = state.dragStartCell;
         const isDifferentCell = start && (start.row !== row || start.col !== col);
+        if (isDifferentCell) {
+            state.didDragMove = true;
+            state.lastTap = null;
+        }
 
         if (state.dragMode === "add-x") {
-            if (isDifferentCell) state.didDragMove = true;
             if (state.cells[row][col] === CELL_EMPTY) {
                 state.cells[row][col] = CELL_X;
                 renderBoard();
             }
         } else if (state.dragMode === "remove-x") {
-            if (!isDifferentCell && !state.didDragMove) return;
-
-            if (!state.didDragMove && start) {
-                state.didDragMove = true;
-                pushHistory();
-                if (state.cells[start.row][start.col] === CELL_X) {
-                    state.cells[start.row][start.col] = CELL_EMPTY;
-                }
-            }
-
             if (state.cells[row][col] === CELL_X) {
                 state.cells[row][col] = CELL_EMPTY;
+                renderBoard();
             }
-            renderBoard();
         }
     }
 
@@ -817,7 +851,20 @@
             cellEl.classList.toggle("is-hint", state.hintedCells[r][c]);
 
             if (val === CELL_CAT) {
-                mark.textContent = "🐱";
+                const catSrc = CAT_IMAGES[(r + state.storyLevel) % CAT_IMAGES.length];
+                let img = mark.querySelector("img.cat-cell-img");
+                if (!img) {
+                    mark.textContent = "";
+                    img = document.createElement("img");
+                    img.className = "cat-cell-img";
+                    img.alt = "Gatinho";
+                    img.draggable = false;
+                    img.decoding = "async";
+                    mark.appendChild(img);
+                }
+                if (img.getAttribute("src") !== catSrc) {
+                    img.setAttribute("src", catSrc);
+                }
             } else if (val === CELL_X || val === CELL_WRONG_X) {
                 mark.textContent = "✕";
             } else {
